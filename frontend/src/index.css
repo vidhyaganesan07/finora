@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-ink text-paper font-sans antialiased;
+  font-feature-settings: "ss01", "tnum";
+}
+
+::selection {
+  background: #ff3b1d;
+  color: #08080a;
+}
+
+:focus-visible {
+  outline: 2px solid #ff6a3d;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Thin scrollbars that stay out of the way */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 241, 234, 0.14) transparent;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #111114 0%, #1d1d22 50%, #111114 100%);
+  background-size: 200% 100%;
+  @apply animate-shimmer rounded-md;
+}
+
+/* ---------- Markdown answer styling ---------- */
+.prose-finora {
+  @apply text-[15.5px] leading-[1.7] text-paper/90;
+  max-width: 68ch;
+}
+.prose-finora > * + * {
+  margin-top: 0.85em;
+}
+.prose-finora h1,
+.prose-finora h2 {
+  @apply text-[19px] font-semibold text-paper tracking-tight;
+  margin-top: 1.4em;
+}
+.prose-finora h3 {
+  @apply text-[16px] font-semibold text-paper;
+  margin-top: 1.2em;
+}
+.prose-finora h1:first-child,
+.prose-finora h2:first-child,
+.prose-finora h3:first-child {
+  margin-top: 0;
+}
+.prose-finora strong {
+  @apply font-semibold text-paper;
+}
+.prose-finora ul {
+  @apply list-disc pl-5 space-y-1;
+}
+.prose-finora ol {
+  @apply list-decimal pl-5 space-y-1;
+}
+.prose-finora li::marker {
+  color: #807f78;
+}
+.prose-finora a {
+  @apply text-accent2 underline decoration-accent2/40 underline-offset-2 hover:decoration-accent2;
+}
+.prose-finora code {
+  @apply rounded bg-surface px-1.5 py-0.5 text-[13.5px];
+}
+.prose-finora pre {
+  @apply overflow-x-auto rounded-lg border border-line bg-card p-3 text-[13px];
+}
+.prose-finora pre code {
+  @apply bg-transparent p-0;
+}
+.prose-finora hr {
+  @apply border-line;
+}
+.prose-finora blockquote {
+  @apply border-l-2 border-lineStrong pl-4 text-paper/75;
+}
+/* "Key insight" callouts (the model is prompted to write them as blockquotes) */
+.prose-finora blockquote.insight {
+  @apply rounded-r-lg border-l-[3px] border-accent bg-accent/[0.07] py-3 pr-4 text-paper;
+}
+.prose-finora table {
+  @apply w-full border-collapse text-[14px];
+}
+.prose-finora .table-wrap {
+  @apply overflow-x-auto rounded-lg border border-line;
+}
+.prose-finora th {
+  @apply bg-surface px-3 py-2 text-left font-medium text-paper;
+}
+.prose-finora td {
+  @apply border-t border-line px-3 py-2 align-top;
+}
+.prose-finora .katex-display {
+  @apply overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-card px-4 py-3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

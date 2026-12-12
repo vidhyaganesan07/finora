@@ -1,0 +1,120 @@
+// Renders a ```chart JSON block from an AI answer with Recharts.
+// The JSON is validated; anything malformed is shown as a notice, never executed.
+import {
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart,
+  Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from "recharts";
+import { prefersReducedMotion } from "../lib/format";
+
+const PALETTE = ["#ff3b1d", "#f3f1ea", "#ff6a3d", "#807f78", "#c9c6bb"];
+
+interface Spec {
+  type: "line" | "bar" | "area" | "pie";
+  title?: string;
+  xKey?: string;
+  nameKey?: string;
+  series: { key: string; name?: string }[];
+  data: Record<string, string | number>[];
+}
+
+function parseSpec(raw: string): Spec | null {
+  try {
+    const s = JSON.parse(raw);
+    if (!["line", "bar", "area", "pie"].includes(s.type)) return null;
+    if (!Array.isArray(s.series) || !s.series.length || !Array.isArray(s.data) || !s.data.length) return null;
+    if (s.data.length > 200) return null;
+    if (!s.series.every((x: { key?: unknown }) => typeof x.key === "string")) return null;
+    return s as Spec;
+  } catch {
+    return null;
+  }
+}
+
+const axisStyle = { fill: "#807f78", fontSize: 12 };
+const tooltipStyle = {
+  contentStyle: { background: "#17171b", border: "1px solid rgba(243,241,234,0.12)", borderRadius: 8, color: "#f3f1ea", fontSize: 13 },
+  labelStyle: { color: "#807f78" },
+};
+const fmt = (v: number) => (typeof v === "number" ? v.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : v);
+
+export default function ChartBlock({ raw, streaming }: { raw: string; streaming: boolean }) {
+  const spec = parseSpec(raw);
+  if (!spec) {
+    return streaming ? (
+      <div className="my-3 h-56 skeleton" aria-label="Preparing chart" />
+    ) : (
+      <p className="my-3 rounded-lg border border-line bg-card px-3 py-2 text-sm text-muted">
+        This chart couldn't be displayed because its data was incomplete.
+      </p>
+    );
+  }
+  const animate = !prefersReducedMotion();
+  const x = spec.xKey ?? "x";
+  const common = { data: spec.data, margin: { top: 8, right: 12, bottom: 0, left: 0 } };
+  const grid = <CartesianGrid stroke="rgba(243,241,234,0.07)" vertical={false} />;
+  const axes = [
+    <XAxis key="x" dataKey={x} tick={axisStyle} axisLine={{ stroke: "rgba(243,241,234,0.12)" }} tickLine={false} />,
+    <YAxis key="y" tick={axisStyle} axisLine={false} tickLine={false} width={64} tickFormatter={fmt} />,
+  ];
+
+  let chart: JSX.Element;
+  if (spec.type === "pie") {
+    const s = spec.series[0];
+    chart = (
+      <PieChart>
+        <Pie data={spec.data} dataKey={s.key} nameKey={spec.nameKey ?? x} innerRadius="55%" outerRadius="85%"
+          stroke="#111114" isAnimationActive={animate} animationDuration={700}>
+          {spec.data.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
+        </Pie>
+        <Tooltip {...tooltipStyle} formatter={fmt} />
+        <Legend wrapperStyle={{ fontSize: 13, color: "#807f78" }} />
+      </PieChart>
+    );
+  } else if (spec.type === "bar") {
+    chart = (
+      <BarChart {...common}>
+        {grid}{axes}
+        <Tooltip {...tooltipStyle} formatter={fmt} cursor={{ fill: "rgba(243,241,234,0.04)" }} />
+        {spec.series.length > 1 && <Legend wrapperStyle={{ fontSize: 13 }} />}
+        {spec.series.map((s, i) => (
+          <Bar key={s.key} dataKey={s.key} name={s.name ?? s.key} fill={PALETTE[i % PALETTE.length]}
+            radius={[4, 4, 0, 0]} isAnimationActive={animate} animationDuration={700} />
+        ))}
+      </BarChart>
+    );
+  } else if (spec.type === "area") {
+    chart = (
+      <AreaChart {...common}>
+        {grid}{axes}
+        <Tooltip {...tooltipStyle} formatter={fmt} />
+        {spec.series.length > 1 && <Legend wrapperStyle={{ fontSize: 13 }} />}
+        {spec.series.map((s, i) => (
+          <Area key={s.key} dataKey={s.key} name={s.name ?? s.key} type="monotone" stroke={PALETTE[i % PALETTE.length]}
+            fill={PALETTE[i % PALETTE.length]} fillOpacity={0.12} strokeWidth={2} isAnimationActive={animate} animationDuration={900} />
+        ))}
+      </AreaChart>
+    );
+  } else {
+    chart = (
+      <LineChart {...common}>
+        {grid}{axes}
+        <Tooltip {...tooltipStyle} formatter={fmt} />
+        {spec.series.length > 1 && <Legend wrapperStyle={{ fontSize: 13 }} />}
+        {spec.series.map((s, i) => (
+          <Line key={s.key} dataKey={s.key} name={s.name ?? s.key} type="monotone" stroke={PALETTE[i % PALETTE.length]}
+            strokeWidth={2} dot={false} isAnimationActive={animate} animationDuration={900} />
+        ))}
+      </LineChart>
+    );
+  }
+
+  return (
+    <figure className="my-4 rounded-xl border border-line bg-card p-4">
+      {spec.title && <figcaption className="mb-3 text-sm font-medium text-paper">{spec.title}</figcaption>}
+      <div className="h-60 w-full">
+        <ResponsiveContainer width="100%" height="100%">{chart}</ResponsiveContainer>
+      </div>
+      <p className="mt-2 text-xs text-muted">Illustrative chart generated by FINORA from the numbers in this answer.</p>
+    </figure>
+  );
+}
